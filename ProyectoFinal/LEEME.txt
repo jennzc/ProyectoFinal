@@ -1,0 +1,32 @@
+PROYECTO FINAL - SISTEMA DE SOPORTE TÉCNICO
+
+CONTENIDO
+- CRUD de Técnicos, Reparaciones, Asignaciones y Detalles de Reparación.
+- Capas lógicas conectadas mediante procedimientos almacenados.
+- Menú de navegación compartido y hoja de estilos general.
+- Se conservaron los módulos originales de Usuarios y Equipos.
+
+ANTES DE EJECUTAR
+1. Abra SQL Server Management Studio y ejecute el archivo BD/bd.txt completo.
+   IMPORTANTE: el script elimina y vuelve a crear la base de datos ProyectoFinal.
+   Si ya tiene información que desea conservar, haga una copia antes de ejecutarlo.
+2. Revise la cadena de conexión cnProyecto en Web.config. Por defecto utiliza
+   (localdb)\MSSQLLocalDB y la base de datos ProyectoFinal. Ajuste el servidor
+   si su instalación de SQL Server utiliza otro nombre.
+3. Abra ProyectoFinal.csproj desde Visual Studio (o la solución ProyectoFinal.slnx
+   si su versión de Visual Studio la admite). Restaure los paquetes NuGet si se solicita.
+4. Ejecute el proyecto con IIS Express. Inicie sesión con un usuario registrado
+   en la tabla Usuarios.
+
+ORDEN SUGERIDO PARA PROBAR LOS MÓDULOS
+1. Registrar un usuario.
+2. Registrar un equipo asociado al usuario.
+3. Registrar uno o varios técnicos.
+4. Crear una reparación para el equipo.
+5. Asignar la reparación a un técnico.
+6. Agregar el detalle del trabajo realizado.
+
+NOTA
+La eliminación respeta las relaciones de la base de datos. Si un registro tiene
+otros datos relacionados, el sistema muestra un mensaje y evita borrarlo para
+no dejar información inconsistente.

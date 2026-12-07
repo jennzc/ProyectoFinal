@@ -1,0 +1,296 @@
+﻿use master
+go
+
+if db_id('ProyectoFinal') is not null
+begin
+    alter database ProyectoFinal set single_user with rollback immediate
+    drop database ProyectoFinal
+end
+go
+
+create database ProyectoFinal
+go
+
+use ProyectoFinal
+go
+
+create table Usuarios
+(
+    UsuarioID int primary key identity(1,1),
+    Nombre varchar(100) not null,
+    CorreoElectronico varchar(50) not null,
+    Telefono varchar(15),
+    Clave varchar(20)
+)
+
+create table Equipos
+(
+    EquipoID int primary key identity(1,1),
+    TipoEquipo varchar(20) not null,
+    Modelo varchar(20),
+    UsuarioID int foreign key references Usuarios(UsuarioID)
+)
+
+create table Reparaciones
+(
+    ReparacionID int primary key identity(1,1),
+    EquipoID int foreign key references Equipos(EquipoID),
+    FechaSolicitud datetime,
+    Estado varchar(20)
+)
+
+create table DetallesReparacion
+(
+    DetalleID int primary key identity(1,1),
+    ReparacionID int foreign key references Reparaciones(ReparacionID),
+    Descripcion varchar(255),
+    FechaInicio datetime,
+    FechaFin datetime
+)
+
+create table Tecnicos
+(
+    TecnicoID int primary key identity(1,1),
+    Nombre varchar(100),
+    Especialidad varchar(100)
+)
+
+create table Asignaciones
+(
+    AsignacionID int primary key identity(1,1),
+    ReparacionID int foreign key references Reparaciones(ReparacionID),
+    TecnicoID int foreign key references Tecnicos(TecnicoID),
+    FechaAsignacion datetime
+)
+go
+
+-- Usuarios
+
+CREATE PROCEDURE ListarUsuarios
+as
+    begin
+        select * from Usuarios
+    end
+go
+
+CREATE PROCEDURE ingresarUsuario
+@Nombre varchar(100),
+@CorreoElectronico varchar(50),
+@Telefono varchar(15),
+@Clave varchar(20)
+as
+    begin
+        insert into Usuarios values (@Nombre, @CorreoElectronico, @Telefono, @Clave)
+    end
+go
+
+CREATE PROCEDURE modificarUsuario
+@UsuarioID int,
+@Nombre varchar(100),
+@CorreoElectronico varchar(50),
+@Telefono varchar(15),
+@Clave varchar(20)
+as
+    begin
+        update Usuarios set Nombre = @Nombre, CorreoElectronico = @CorreoElectronico, Telefono = @Telefono, Clave = @Clave where UsuarioID = @UsuarioID
+    end
+go
+
+CREATE PROCEDURE borrarUsuario
+@UsuarioID int
+as
+    begin
+        delete from Usuarios where UsuarioID = @UsuarioID
+    end
+go
+
+CREATE PROCEDURE consultarUsuario
+@UsuarioID int
+as
+    begin
+        select * from Usuarios where UsuarioID = @UsuarioID
+    end
+go
+
+CREATE PROCEDURE existeCorreo
+@CorreoElectronico varchar(50)
+as
+    begin
+        select count(*) from Usuarios where CorreoElectronico = @CorreoElectronico
+    end
+go
+
+CREATE PROCEDURE validarLogin
+@CorreoElectronico varchar(50),
+@Clave varchar(20)
+as
+    begin
+        select UsuarioID, Nombre from Usuarios where CorreoElectronico = @CorreoElectronico and Clave = @Clave
+    end
+go
+
+-- Equipos
+
+CREATE PROCEDURE ListarEquipos
+as
+    begin
+        select * from Equipos
+    end
+go
+
+CREATE PROCEDURE ListarEquiposConUsuario
+as
+    begin
+        select e.EquipoID, e.TipoEquipo, e.Modelo, e.UsuarioID, u.Nombre
+        from Equipos e
+        inner join Usuarios u on e.UsuarioID = u.UsuarioID
+    end
+go
+
+CREATE PROCEDURE ingresarEquipo
+@TipoEquipo varchar(20),
+@Modelo varchar(20),
+@UsuarioID int
+as
+    begin
+        insert into Equipos values (@TipoEquipo, @Modelo, @UsuarioID)
+    end
+go
+
+CREATE PROCEDURE modificarEquipo
+@EquipoID int,
+@TipoEquipo varchar(20),
+@Modelo varchar(20),
+@UsuarioID int
+as
+    begin
+        update Equipos set TipoEquipo = @TipoEquipo, Modelo = @Modelo, UsuarioID = @UsuarioID where EquipoID = @EquipoID
+    end
+go
+
+CREATE PROCEDURE borrarEquipo
+@EquipoID int
+as
+    begin
+        delete from Equipos where EquipoID = @EquipoID
+    end
+go
+
+CREATE PROCEDURE consultarEquipo
+@EquipoID int
+as
+    begin
+        select * from Equipos where EquipoID = @EquipoID
+    end
+go
+
+-- Reparaciones
+CREATE PROCEDURE ListarReparaciones
+AS
+BEGIN
+    SELECT r.ReparacionID, r.EquipoID, e.TipoEquipo, e.Modelo,
+           CAST(r.ReparacionID AS VARCHAR(10)) + ' - ' + ISNULL(e.TipoEquipo, 'Equipo') AS DescripcionReparacion,
+           r.FechaSolicitud, r.Estado
+    FROM Reparaciones r
+    INNER JOIN Equipos e ON e.EquipoID = r.EquipoID
+    ORDER BY r.ReparacionID DESC;
+END
+GO
+
+CREATE PROCEDURE consultarReparacion @ReparacionID INT
+AS BEGIN SELECT * FROM Reparaciones WHERE ReparacionID = @ReparacionID; END
+GO
+
+CREATE PROCEDURE ingresarReparacion
+    @EquipoID INT, @FechaSolicitud DATETIME, @Estado VARCHAR(20)
+AS BEGIN
+    INSERT INTO Reparaciones (EquipoID, FechaSolicitud, Estado)
+    VALUES (@EquipoID, @FechaSolicitud, @Estado);
+END
+GO
+
+CREATE PROCEDURE modificarReparacion
+    @ReparacionID INT, @EquipoID INT, @FechaSolicitud DATETIME, @Estado VARCHAR(20)
+AS BEGIN
+    UPDATE Reparaciones SET EquipoID=@EquipoID, FechaSolicitud=@FechaSolicitud, Estado=@Estado
+    WHERE ReparacionID=@ReparacionID;
+END
+GO
+
+CREATE PROCEDURE borrarReparacion @ReparacionID INT
+AS BEGIN DELETE FROM Reparaciones WHERE ReparacionID=@ReparacionID; END
+GO
+
+-- Tecnicos
+CREATE PROCEDURE ListarTecnicos
+AS BEGIN SELECT TecnicoID, Nombre, Especialidad FROM Tecnicos ORDER BY Nombre; END
+GO
+CREATE PROCEDURE consultarTecnico @TecnicoID INT
+AS BEGIN SELECT * FROM Tecnicos WHERE TecnicoID=@TecnicoID; END
+GO
+CREATE PROCEDURE ingresarTecnico @Nombre VARCHAR(100), @Especialidad VARCHAR(100)
+AS BEGIN INSERT INTO Tecnicos (Nombre, Especialidad) VALUES (@Nombre, @Especialidad); END
+GO
+CREATE PROCEDURE modificarTecnico @TecnicoID INT, @Nombre VARCHAR(100), @Especialidad VARCHAR(100)
+AS BEGIN UPDATE Tecnicos SET Nombre=@Nombre, Especialidad=@Especialidad WHERE TecnicoID=@TecnicoID; END
+GO
+CREATE PROCEDURE borrarTecnico @TecnicoID INT
+AS BEGIN DELETE FROM Tecnicos WHERE TecnicoID=@TecnicoID; END
+GO
+
+-- Asignaciones
+CREATE PROCEDURE ListarAsignaciones
+AS BEGIN
+    SELECT a.AsignacionID, a.ReparacionID, a.TecnicoID, a.FechaAsignacion,
+           t.Nombre AS NombreTecnico, r.Estado AS EstadoReparacion, e.TipoEquipo, e.Modelo
+    FROM Asignaciones a
+    INNER JOIN Tecnicos t ON t.TecnicoID=a.TecnicoID
+    INNER JOIN Reparaciones r ON r.ReparacionID=a.ReparacionID
+    INNER JOIN Equipos e ON e.EquipoID=r.EquipoID
+    ORDER BY a.AsignacionID DESC;
+END
+GO
+CREATE PROCEDURE consultarAsignacion @AsignacionID INT
+AS BEGIN SELECT * FROM Asignaciones WHERE AsignacionID=@AsignacionID; END
+GO
+CREATE PROCEDURE ingresarAsignacion @ReparacionID INT, @TecnicoID INT, @FechaAsignacion DATETIME
+AS BEGIN INSERT INTO Asignaciones (ReparacionID,TecnicoID,FechaAsignacion) VALUES (@ReparacionID,@TecnicoID,@FechaAsignacion); END
+GO
+CREATE PROCEDURE modificarAsignacion @AsignacionID INT, @ReparacionID INT, @TecnicoID INT, @FechaAsignacion DATETIME
+AS BEGIN UPDATE Asignaciones SET ReparacionID=@ReparacionID,TecnicoID=@TecnicoID,FechaAsignacion=@FechaAsignacion WHERE AsignacionID=@AsignacionID; END
+GO
+CREATE PROCEDURE borrarAsignacion @AsignacionID INT
+AS BEGIN DELETE FROM Asignaciones WHERE AsignacionID=@AsignacionID; END
+GO
+
+-- Detalles de reparacion
+CREATE PROCEDURE ListarDetallesReparacion
+AS BEGIN
+    SELECT d.DetalleID,d.ReparacionID,d.Descripcion,d.FechaInicio,d.FechaFin,
+           e.TipoEquipo,e.Modelo,r.Estado
+    FROM DetallesReparacion d
+    INNER JOIN Reparaciones r ON r.ReparacionID=d.ReparacionID
+    INNER JOIN Equipos e ON e.EquipoID=r.EquipoID
+    ORDER BY d.DetalleID DESC;
+END
+GO
+CREATE PROCEDURE consultarDetalleReparacion @DetalleID INT
+AS BEGIN SELECT * FROM DetallesReparacion WHERE DetalleID=@DetalleID; END
+GO
+CREATE PROCEDURE ingresarDetalleReparacion
+    @ReparacionID INT,@Descripcion VARCHAR(255),@FechaInicio DATETIME,@FechaFin DATETIME=NULL
+AS BEGIN
+    INSERT INTO DetallesReparacion (ReparacionID,Descripcion,FechaInicio,FechaFin)
+    VALUES (@ReparacionID,@Descripcion,@FechaInicio,@FechaFin);
+END
+GO
+CREATE PROCEDURE modificarDetalleReparacion
+    @DetalleID INT,@ReparacionID INT,@Descripcion VARCHAR(255),@FechaInicio DATETIME,@FechaFin DATETIME=NULL
+AS BEGIN
+    UPDATE DetallesReparacion SET ReparacionID=@ReparacionID,Descripcion=@Descripcion,
+        FechaInicio=@FechaInicio,FechaFin=@FechaFin WHERE DetalleID=@DetalleID;
+END
+GO
+CREATE PROCEDURE borrarDetalleReparacion @DetalleID INT
+AS BEGIN DELETE FROM DetallesReparacion WHERE DetalleID=@DetalleID; END
+GO
